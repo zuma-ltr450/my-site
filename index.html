@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fofoqueiros Anônimos - Tema Dark</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #121212;
+    color: #e0e0e0;
+  }
+  header {
+    background: #bb86fc;
+    color: #121212;
+    padding: 15px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    box-shadow: 0 2px 5px rgba(255,255,255,0.1);
+  }
+  main {
+    max-width: 700px;
+    margin: auto;
+    padding: 15px;
+  }
+  .post {
+    background: #1e1e1e;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 5px rgba(255,255,255,0.05);
+    color: #e0e0e0;
+    position: relative;
+  }
+  textarea,
+  input[type="password"],
+  input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    background: #222;
+    color: #e0e0e0;
+    border: 1px solid #555;
+    border-radius: 6px;
+    resize: none;
+    margin-bottom: 10px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  button {
+    background: #bb86fc;
+    color: #121212;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-right: 8px;
+  }
+  button:hover {
+    background: #985eff;
+  }
+  #loginPage {
+    max-width: 350px;
+    margin: 100px auto;
+    background: #1e1e1e;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(255,255,255,0.1);
+    color: #e0e0e0;
+  }
+  #codenameSection {
+    margin-bottom: 15px;
+  }
+  .like-btn {
+    background: #cf6679;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  .like-btn.liked {
+    background: #b00020;
+  }
+  .comment-section {
+    margin-top: 10px;
+    border-top: 1px solid #333;
+  }
+  .comment {
+    background: #2a2a2a;
+    padding: 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    color: #ddd;
+  }
+  .comment small {
+    display: block;
+    color: #aaa;
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .remove-btn {
+    background: #444;
+    color: #ddd;
+    padding: 5px 10px;
+    font-size: 12px;
+    float: right;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Página de login -->
+  <div id="loginPage">
+    <h2>Entrar</h2>
+    <p>Digite a senha para acessar as fofocas:</p>
+    <input type="password" id="password" placeholder="Senha" />
+    <button onclick="login()">Entrar</button>
+    <p id="error" style="color:#cf6679;"></p>
+  </div>
+
+  <!-- Página principal -->
+  <div id="mainPage" style="display:none;">
+    <header>Fofoqueiros Anônimos</header>
+    <main>
+      <div id="codenameSection">
+        <input
+          type="text"
+          id="codename"
+          placeholder="Digite seu codnome (apelido)"
+          maxlength="20"
+        />
+      </div>
+      <textarea
+        id="gossipInput"
+        placeholder="Digite sua fofoca aqui..."
+        rows="3"
+      ></textarea>
+      <button onclick="postGossip()">Postar</button>
+      <div id="feed"></div>
+    </main>
+  </div>
+
+<script>
+  const correctPassword = "fofoca123";
+  const loginPage = document.getElementById("loginPage");
+  const mainPage = document.getElementById("mainPage");
+  const feed = document.getElementById("feed");
+  const input = document.getElementById("gossipInput");
+  const codenameInput = document.getElementById("codename");
+  const errorMsg = document.getElementById("error");
+
+  function login() {
+    const password = document.getElementById("password").value;
+    if (password === correctPassword) {
+      loginPage.style.display = "none";
+      mainPage.style.display = "block";
+      errorMsg.textContent = "";
+      loadGossips();
+    } else {
+      errorMsg.textContent = "Senha incorreta!";
+    }
+  }
+
+  let gossips = [];
+
+  function saveGossips() {
+    localStorage.setItem("gossips", JSON.stringify(gossips));
+  }
+
+  function loadGossips() {
+    gossips = JSON.parse(localStorage.getItem("gossips")) || [];
+    renderGossips();
+  }
+
+  function postGossip() {
+    const text = input.value.trim();
+    const codename = codenameInput.value.trim() || "Anônimo";
+
+    if (!codename) {
+      alert("Por favor, insira seu codnome.");
+      codenameInput.focus();
+      return;
+    }
+
+    if (!text) {
+      alert("Por favor, escreva a fofoca.");
+      input.focus();
+      return;
+    }
+
+    const newGossip = {
+      id: Date.now(),
+      codename,
+      text,
+      date: new Date().toLocaleString(),
+      likes: 0,
+      likedByUser: false,
+      comments: []
+    };
+
+    gossips.unshift(newGossip);
+    saveGossips();
+    input.value = "";
+    renderGossips();
+  }
+
+  function renderGossips() {
+    feed.innerHTML = "";
+    gossips.forEach(gossip => {
+      const div = document.createElement("div");
+      div.className = "post";
+      div.innerHTML = `
+        <p><strong>${escapeHtml(gossip.codename)}:</strong> ${escapeHtml(gossip.text)}</p>
+        <small>Postado em: ${gossip.date}</small>
+        <button class="like-btn ${gossip.likedByUser ? "liked" : ""}" onclick="toggleLike(${gossip.id})">
+          ${gossip.likedByUser ? "❤️" : "🤍"} Curtidas (${gossip.likes})
+        </button>
+        <button class="remove-btn" onclick="removeGossip(${gossip.id})" title="Remover fofoca">✖</button>
+        <div class="comment-section" id="comments-${gossip.id}">
+          ${renderComments(gossip.comments)}
+          <input type="text" id="comment-input-${gossip.id}" placeholder="codnome: comentário" maxlength="100" />
+          <button onclick="postComment(${gossip.id})">Comentar</button>
+        </div>
+      `;
+      feed.appendChild(div);
+    });
+  }
+
+  function toggleLike(id) {
+    const gossip = gossips.find(g => g.id === id);
+    if (!gossip) return;
+
+    if (gossip.likedByUser) {
+      gossip.likes--;
+      gossip.likedByUser = false;
+    } else {
+      gossip.likes++;
+      gossip.likedByUser = true;
+    }
+    saveGossips();
+    renderGossips();
+  }
+
+  function removeGossip(id) {
+    if (confirm("Tem certeza que deseja remover esta fofoca?")) {
+      gossips = gossips.filter(g => g.id !== id);
+      saveGossips();
+      renderGossips();
+    }
+  }
+
+  function postComment(gossipId) {
+    const input = document.getElementById(`comment-input-${gossipId}`);
+    const text = input.value.trim();
+
+    if (!text) {
+      alert("Por favor, escreva um comentário.");
+      input.focus();
+      return;
+    }
+
+    const splitIndex = text.indexOf(":");
+    if (splitIndex === -1) {
+      alert('Escreva no formato "codnome: comentário"');
+      input.focus();
+      return;
+    }
+
+    const codename = text.slice(0, splitIndex).trim();
+    const commentText = text.slice(splitIndex + 1).trim();
+
+    if (!codename || !commentText) {
+      alert('Escreva no formato "codnome: comentário" com codnome e comentário não vazios.');
+      input.focus();
+      return;
+    }
+
+    const gossip = gossips.find(g => g.id === gossipId);
+    if (!gossip) return;
+
+    gossip.comments.push({
+      codename,
+      text: commentText,
+      date: new Date().toLocaleString(),
+    });
+
+    saveGossips();
+    renderGossips();
+  }
+
+  function renderComments(comments) {
+    if (!comments.length) return "<p><em>Sem comentários ainda.</em></p>";
+    return comments
+      .map(
+        c => `<div class="comment"><strong>${escapeHtml(c.codename)}</strong>: ${escapeHtml(c.text)}<small>${c.date}</small></div>`
+      )
+      .join("");
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+</script>
+
+</body>
+</html>
